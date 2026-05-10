@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Plane QA</title>
+<style>body{margin:0;background:#222;}canvas{display:block;}</style>
+</head><body>
+<canvas id="c"></canvas>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.161.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.161.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { build747, buildA320, buildB52 } from './js/planes.js';
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x445566);
+const scene = new THREE.Scene();
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.0); sun.position.set(50,80,30); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.5, 2000);
+
+const p1 = build747();  p1.position.set(-90, 0, 0); scene.add(p1);
+const p2 = buildA320(); p2.position.set(0, 0, 0);   scene.add(p2);
+const p3 = buildB52();  p3.position.set(90, 0, 0);  scene.add(p3);
+
+// 3/4 above view of the trio
+cam.position.set(0, 90, 130);
+cam.lookAt(0, 0, 0);
+
+// rotation for orbit (or freeze via ?freeze)
+const freeze = location.search.includes('freeze');
+let t = 0;
+function loop() {
+  if (!freeze) {
+    t += 0.005;
+    cam.position.x = Math.sin(t) * 130;
+    cam.position.z = Math.cos(t) * 130;
+    cam.lookAt(0, 0, 0);
+  }
+  renderer.render(scene, cam);
+  requestAnimationFrame(loop);
+}
+loop();
+window.__planes = { p1, p2, p3, cam, scene };
+</script></body></html>

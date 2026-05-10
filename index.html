@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Flight Sim — 747 / A320 / B-52</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="loading">Loading flight deck…</div>
+
+  <canvas id="scene"></canvas>
+
+  <!-- HUD overlay -->
+  <div id="hud">
+    <div class="hud-tape" id="speed-tape">
+      <div class="hud-label">SPD</div>
+      <div class="hud-value" id="speed-val">0</div>
+      <div class="hud-unit">kts</div>
+    </div>
+
+    <div class="hud-center">
+      <div class="hud-attitude" id="attitude">
+        <div class="horizon" id="horizon"></div>
+        <div class="reticle">⊕</div>
+      </div>
+      <div class="hud-heading" id="heading-tape">
+        <div class="hud-label">HDG</div>
+        <div class="hud-value" id="heading-val">000</div>
+      </div>
+    </div>
+
+    <div class="hud-tape" id="alt-tape">
+      <div class="hud-label">ALT</div>
+      <div class="hud-value" id="alt-val">0</div>
+      <div class="hud-unit">ft</div>
+    </div>
+
+    <div class="hud-throttle">
+      <div class="hud-label">THR</div>
+      <div class="throttle-bar"><div class="throttle-fill" id="throttle-fill"></div></div>
+      <div class="hud-value" id="throttle-val">0%</div>
+    </div>
+
+    <div class="hud-aircraft" id="aircraft-name">BOEING 747-400</div>
+  </div>
+
+  <!-- Controls help -->
+  <div id="help">
+    <div class="help-title">CONTROLS</div>
+    <div><kbd>W</kbd>/<kbd>S</kbd> Pitch</div>
+    <div><kbd>A</kbd>/<kbd>D</kbd> Roll</div>
+    <div><kbd>Q</kbd>/<kbd>E</kbd> Yaw (rudder)</div>
+    <div><kbd>↑</kbd>/<kbd>↓</kbd> Throttle</div>
+    <div><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> Aircraft (747 / A320 / B-52)</div>
+    <div><kbd>C</kbd> Camera (chase / cockpit / orbit)</div>
+    <div><kbd>R</kbd> Reset</div>
+    <div><kbd>H</kbd> Hide help</div>
+  </div>
+
+  <!-- Three.js + dependencies (importmap) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.161.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.161.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
