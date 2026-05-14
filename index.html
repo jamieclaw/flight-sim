@@ -1,73 +1,113 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-  <title>Flight Sim — 747 / A320 / B-52</title>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0a1628" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Flight Sim</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0a1628;color:#e8f0ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+  #app{position:fixed;inset:0}
+  canvas{display:block;width:100%!important;height:100%!important}
+
+  /* HUD */
+  #hud{position:fixed;top:env(safe-area-inset-top,0);left:env(safe-area-inset-left,0);right:env(safe-area-inset-right,0);padding:12px 16px;display:flex;justify-content:space-between;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#7fc8ff;text-shadow:0 0 8px rgba(0,0,0,.6);pointer-events:none;z-index:10}
+  #hud .group{display:flex;flex-direction:column;gap:2px}
+  #hud .v{color:#fff;font-size:18px;letter-spacing:.04em}
+
+  /* Crosshair */
+  #cross{position:fixed;top:50%;left:50%;width:40px;height:40px;transform:translate(-50%,-50%);pointer-events:none;z-index:5}
+  #cross::before,#cross::after{content:'';position:absolute;background:#7fc8ff;opacity:.5;box-shadow:0 0 4px rgba(127,200,255,.8)}
+  #cross::before{top:50%;left:0;right:0;height:1px;transform:translateY(-50%)}
+  #cross::after{left:50%;top:0;bottom:0;width:1px;transform:translateX(-50%)}
+
+  /* Mobile touch controls */
+  #touch{position:fixed;bottom:env(safe-area-inset-bottom,0);left:env(safe-area-inset-left,0);right:env(safe-area-inset-right,0);height:180px;pointer-events:none;z-index:20;display:none}
+  .joy{position:absolute;bottom:24px;width:140px;height:140px;border-radius:50%;background:rgba(127,200,255,.08);border:2px solid rgba(127,200,255,.35);pointer-events:auto;touch-action:none}
+  .joy.left{left:24px}
+  .joy.right{right:24px}
+  .joy .nub{position:absolute;top:50%;left:50%;width:60px;height:60px;border-radius:50%;background:rgba(127,200,255,.5);border:2px solid #7fc8ff;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 12px rgba(127,200,255,.6)}
+  .joy .lbl{position:absolute;top:-22px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.15em;color:#7fc8ff;text-transform:uppercase;font-family:'SF Mono',Menlo,monospace}
+
+  /* Show touch controls only on coarse pointers */
+  @media (pointer: coarse), (hover: none){
+    #touch{display:block}
+    #help-desktop{display:none}
+  }
+
+  /* Help panel */
+  #help{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(10,22,40,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(127,200,255,.25);border-radius:14px;padding:24px 28px;z-index:50;max-width:90vw;text-align:center;font-size:14px;line-height:1.6;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+  #help h1{font-size:20px;margin-bottom:12px;letter-spacing:.05em;color:#7fc8ff}
+  #help kbd{display:inline-block;padding:2px 8px;margin:0 2px;background:rgba(127,200,255,.15);border:1px solid rgba(127,200,255,.35);border-radius:4px;font-family:'SF Mono',Menlo,monospace;font-size:12px;color:#fff}
+  #help .row{margin:6px 0}
+  #help button{margin-top:18px;padding:10px 28px;background:#1d4d8a;color:#fff;border:1px solid #7fc8ff;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;letter-spacing:.05em;text-transform:uppercase}
+  #help button:active{background:#7fc8ff;color:#0a1628}
+  #help.hidden{display:none}
+
+  /* Loading */
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a1628;z-index:100;font-size:14px;letter-spacing:.2em;color:#7fc8ff}
+  #loading.hidden{display:none}
+</style>
 </head>
 <body>
-  <div id="loading">Loading flight deck…</div>
+<div id="app"></div>
 
-  <canvas id="scene"></canvas>
+<div id="loading">LOADING...</div>
 
-  <!-- HUD overlay -->
-  <div id="hud">
-    <div class="hud-tape" id="speed-tape">
-      <div class="hud-label">SPD</div>
-      <div class="hud-value" id="speed-val">0</div>
-      <div class="hud-unit">kts</div>
-    </div>
-
-    <div class="hud-center">
-      <div class="hud-attitude" id="attitude">
-        <div class="horizon" id="horizon"></div>
-        <div class="reticle">⊕</div>
-      </div>
-      <div class="hud-heading" id="heading-tape">
-        <div class="hud-label">HDG</div>
-        <div class="hud-value" id="heading-val">000</div>
-      </div>
-    </div>
-
-    <div class="hud-tape" id="alt-tape">
-      <div class="hud-label">ALT</div>
-      <div class="hud-value" id="alt-val">0</div>
-      <div class="hud-unit">ft</div>
-    </div>
-
-    <div class="hud-throttle">
-      <div class="hud-label">THR</div>
-      <div class="throttle-bar"><div class="throttle-fill" id="throttle-fill"></div></div>
-      <div class="hud-value" id="throttle-val">0%</div>
-    </div>
-
-    <div class="hud-aircraft" id="aircraft-name">BOEING 747-400</div>
+<div id="hud">
+  <div class="group">
+    <span>SPD</span>
+    <span class="v" id="hud-spd">0</span>
   </div>
-
-  <!-- Controls help -->
-  <div id="help">
-    <div class="help-title">CONTROLS</div>
-    <div><kbd>W</kbd>/<kbd>S</kbd> Pitch</div>
-    <div><kbd>A</kbd>/<kbd>D</kbd> Roll</div>
-    <div><kbd>Q</kbd>/<kbd>E</kbd> Yaw (rudder)</div>
-    <div><kbd>↑</kbd>/<kbd>↓</kbd> Throttle</div>
-    <div><kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> Aircraft (747 / A320 / B-52)</div>
-    <div><kbd>C</kbd> Camera (chase / cockpit / orbit)</div>
-    <div><kbd>R</kbd> Reset</div>
-    <div><kbd>H</kbd> Hide help</div>
+  <div class="group" style="text-align:center">
+    <span>ALT</span>
+    <span class="v" id="hud-alt">0</span>
   </div>
+  <div class="group" style="text-align:right">
+    <span>HDG</span>
+    <span class="v" id="hud-hdg">000</span>
+  </div>
+</div>
 
-  <!-- Three.js + dependencies (importmap) -->
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://unpkg.com/three@0.161.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.161.0/examples/jsm/"
-    }
+<div id="cross"></div>
+
+<div id="touch">
+  <div class="joy left" id="joy-l"><span class="lbl">Pitch / Roll</span><div class="nub"></div></div>
+  <div class="joy right" id="joy-r"><span class="lbl">Throttle / Yaw</span><div class="nub"></div></div>
+</div>
+
+<div id="help">
+  <h1>Flight Sim</h1>
+  <div id="help-desktop">
+    <div class="row"><kbd>W</kbd><kbd>S</kbd> pitch &nbsp;·&nbsp; <kbd>A</kbd><kbd>D</kbd> roll</div>
+    <div class="row"><kbd>Q</kbd><kbd>E</kbd> yaw &nbsp;·&nbsp; <kbd>↑</kbd><kbd>↓</kbd> throttle</div>
+    <div class="row"><kbd>R</kbd> reset &nbsp;·&nbsp; <kbd>C</kbd> camera</div>
+  </div>
+  <div id="help-mobile" style="display:none">
+    <div class="row">Left stick: pitch / roll</div>
+    <div class="row">Right stick: throttle (▲▼) / yaw (◀▶)</div>
+    <div class="row">Tap screen: change camera</div>
+  </div>
+  <button id="start-btn">Take off</button>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
   }
-  </script>
-
-  <script type="module" src="js/main.js"></script>
+}
+</script>
+<script type="module" src="./src/main.js"></script>
+<script>
+  // Show appropriate help based on input modality
+  if (matchMedia('(pointer: coarse)').matches) {
+    document.getElementById('help-desktop').style.display = 'none';
+    document.getElementById('help-mobile').style.display = 'block';
+  }
+</script>
 </body>
 </html>
