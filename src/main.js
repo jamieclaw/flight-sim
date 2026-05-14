@@ -290,12 +290,13 @@ function setupJoystick(el, onMove) {
   const nub = el.querySelector('.nub');
   let active = null;
   const rect = () => el.getBoundingClientRect();
-  const reset = () => { nub.style.transform = 'translate(-50%,-50%)'; onMove(0, 0); };
+  const reset = () => { nub.style.transform = 'translate(-50%,-50%)'; el.classList.remove('active'); onMove(0, 0); };
 
   el.addEventListener('pointerdown', (e) => {
     if (active !== null) return;
     active = e.pointerId;
     el.setPointerCapture(e.pointerId);
+    el.classList.add('active');
     handle(e);
   });
   el.addEventListener('pointermove', (e) => { if (e.pointerId === active) handle(e); });
@@ -322,11 +323,14 @@ const touch = { lp: 0, lr: 0, rt: 0, ry: 0 };
 setupJoystick(document.getElementById('joy-l'), (x, y) => { touch.lr = x; touch.lp = y; });
 setupJoystick(document.getElementById('joy-r'), (x, y) => { touch.ry = x; touch.rt = -y; });
 
-// Tap (not on joystick) cycles camera
+// Tap-on-empty-canvas (not on UI) cycles camera — desktop fallback only,
+// since mobile users have the dedicated 📷 button.
 let touchStart = null;
 window.addEventListener('pointerdown', (e) => {
   if (e.target.closest('#help')) return;
   if (e.target.closest('.joy')) return;
+  if (e.target.closest('.btn')) return;
+  if (e.target.closest('#btns')) return;
   touchStart = { x: e.clientX, y: e.clientY, t: performance.now() };
 });
 window.addEventListener('pointerup', (e) => {
@@ -334,7 +338,8 @@ window.addEventListener('pointerup', (e) => {
   const dt = performance.now() - touchStart.t;
   const dx = e.clientX - touchStart.x;
   const dy = e.clientY - touchStart.y;
-  if (dt < 250 && Math.hypot(dx, dy) < 10) {
+  // Only treat as a camera-cycle tap on truly empty area, short tap, no drag
+  if (dt < 250 && Math.hypot(dx, dy) < 10 && document.body.classList.contains('desktop')) {
     cycleCamera();
   }
   touchStart = null;
@@ -355,7 +360,7 @@ function resetPlane() {
   state.onGround = true;
 }
 
-// ---------- Help panel ----------
+// ---------- Help panel + buttons ----------
 const help = document.getElementById('help');
 const loading = document.getElementById('loading');
 document.getElementById('start-btn').addEventListener('click', () => {
@@ -363,10 +368,37 @@ document.getElementById('start-btn').addEventListener('click', () => {
 });
 loading.classList.add('hidden');
 
+// Top-right buttons (mobile + desktop)
+document.getElementById('btn-cam').addEventListener('click', (e) => {
+  e.stopPropagation();
+  cycleCamera();
+});
+document.getElementById('btn-reset').addEventListener('click', (e) => {
+  e.stopPropagation();
+  resetPlane();
+});
+
 // ---------- HUD ----------
 const hudSpd = document.getElementById('hud-spd');
 const hudAlt = document.getElementById('hud-alt');
 const hudHdg = document.getElementById('hud-hdg');
+const throttleBar = document.getElementById('throttle-bar');
+const throttleBarFill = throttleBar; // ::before pseudo, drive via inline style on bar via CSS var trick
+// We'll drive throttle visually via a CSS custom property
+function setThrottleVisual(pct) {
+  // pct 0..100
+  throttleBar.style.setProperty('--pct', pct);
+  // Drive ::before height via setting on the element directly
+  throttleBar.dataset.pct = String(Math.round(pct));
+  // Use a child element approach: create on demand
+  if (!throttleBar._fill) {
+    const f = document.createElement('div');
+    f.style.cssText = 'position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,#7fc8ff,#5fa3ff);box-shadow:0 0 8px rgba(127,200,255,.6);transition:height .1s ease-out;border-radius:0 0 3px 3px';
+    throttleBar.appendChild(f);
+    throttleBar._fill = f;
+  }
+  throttleBar._fill.style.height = pct + '%';
+}
 
 // ---------- Resize ----------
 function onResize() {
@@ -513,6 +545,7 @@ function tick() {
   let hdg = Math.atan2(_fwd.x, _fwd.z) * 180 / Math.PI;
   hdg = (hdg + 360) % 360;
   hudHdg.textContent = String(Math.round(hdg)).padStart(3, '0');
+  setThrottleVisual(state.throttle * 100);
 
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
